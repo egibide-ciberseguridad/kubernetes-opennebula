@@ -8,6 +8,9 @@ services:
     hostname: kube-workspace
     environment:
       - TF_VAR_SSH_PUBLIC_KEY=${SSH_PUBLIC_KEY}
+      - ANSIBLE_SSH_RETRIES=5
+      - ANSIBLE_TIMEOUT=60
+      - ANSIBLE_SSH_ARGS=-C -o ControlMaster=auto -o ControlPersist=300s -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectionAttempts=5
     env_file:
       - ./.env
     volumes:
