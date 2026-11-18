@@ -3,6 +3,7 @@ locals {
     vm = {
       template = "Debian 12 - 20250222"
       locked   = false
+      datastore_id = 1
     }
     limits = {
       master = {
