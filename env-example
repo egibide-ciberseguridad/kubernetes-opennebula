@@ -16,3 +16,6 @@ SSH_PUBLIC_KEY=""
 
 # Dirección IP para comprobar si hay conectividad directa con el host de OpenNebula
 NETWORK_TEST_IP=192.168.x.x
+
+# Número máximo de operaciones concurrentes de Terraform (opcional, por defecto 10)
+PARALLELISM=5

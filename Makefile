@@ -7,6 +7,9 @@ else
 $(error No se encuentra el fichero .env)
 endif
 
+# Número máximo de operaciones concurrentes de Terraform (aprovisionados Ansible en paralelo)
+PARALLELISM ?= 10
+
 help: _header
 	${info}
 	@echo Opciones:
@@ -64,12 +67,12 @@ plan:
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform plan
 
 _apply_command:
-	@docker compose run -q --rm terraform-ansible time -f "Tiempo total: %E" terraform -chdir=/terraform apply -auto-approve
+	@docker compose run -q --rm terraform-ansible time -f "Tiempo total: %E" terraform -chdir=/terraform apply -parallelism=$(PARALLELISM) -auto-approve
 
 apply: _header _apply_command _urls_command
 
 apply-loop:
-	@until docker compose run -q --rm terraform-ansible time -f "Tiempo total: %E" terraform -chdir=/terraform apply -auto-approve; do \
+	@until docker compose run -q --rm terraform-ansible time -f "Tiempo total: %E" terraform -chdir=/terraform apply -parallelism=$(PARALLELISM) -auto-approve; do \
 		echo "El comando falló. Reintentando en 30 segundos..."; \
 		sleep 30; \
 	done
