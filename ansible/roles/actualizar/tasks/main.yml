@@ -1,10 +1,13 @@
 ---
-- name: Desactivar las actualizaciones automáticas
-  ansible.builtin.debconf:
+- name: Parar el servicio de actualizaciones automáticas
+  ansible.builtin.service:
     name: unattended-upgrades
-    question: unattended-upgrades/enable_auto_updates
-    vtype: boolean
-    value: false
+    state: stopped
+
+- name: Desinstalar el servicio de actualizaciones automáticas
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: absent
 
 - name: Actualizar el índice de paquetes
   ansible.builtin.apt:
