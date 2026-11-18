@@ -1,0 +1,24 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: "{{ node_ip }}"
+nodeRegistration:
+  name: kube-master
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+apiServer:
+  certSANs:
+    - "{{ node_ip }}"
+  # Más margen para que el control plane arranque con discos lentos
+  timeoutForControlPlane: 10m0s
+etcd:
+  local:
+    extraArgs:
+      # Tolerancia a discos lentos (valores por defecto: 100ms / 1000ms)
+      - name: heartbeat-interval
+        value: "1000"
+      - name: election-timeout
+        value: "10000"
+networking:
+  podSubnet: 10.244.0.0/16
