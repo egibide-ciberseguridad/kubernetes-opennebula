@@ -1,4 +1,9 @@
 ---
+- name: Instalar Git
+  ansible.builtin.apt:
+    name: git
+    state: latest
+
 - name: Clonar el repositorio
   ansible.builtin.git:
     repo: https://github.com/rook/rook.git
