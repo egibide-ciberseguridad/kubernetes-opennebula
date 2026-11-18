@@ -19,6 +19,7 @@
   vars_files:
     - versiones.yml
   roles:
+    - requisitos
     - fs-inotify
     - actualizar
     - utilidades
