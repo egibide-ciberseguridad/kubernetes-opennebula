@@ -1,0 +1,15 @@
+---
+- name: Aumentar los límites del servicio SSH
+  ansible.builtin.blockinfile:
+    path: /etc/ssh/sshd_config
+    marker: "# ANSIBLE MANAGED BLOCK"
+    block: |
+      ClientAliveInterval 600
+      ClientAliveCountMax 10
+      MaxStartups 20:30:100
+      MaxSessions 100
+
+- name: Reiniciar el servicio SSH
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
