@@ -17,16 +17,8 @@
 - name: Instalar Docker y sus dependencias
   ansible.builtin.apt:
     name:
-      - docker-ce
-      - docker-ce-cli
       - containerd.io
     state: latest
-
-- name: Arrancar el servicio Docker
-  ansible.builtin.service:
-    name: docker
-    state: started
-    enabled: true
 
 - name: Parche para que containerd arranque correctamente
   ansible.builtin.shell: |
