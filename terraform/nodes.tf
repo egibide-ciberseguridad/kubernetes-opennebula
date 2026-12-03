@@ -11,7 +11,7 @@ resource "opennebula_virtual_machine" "nodes" {
 
   name = "kube-node-${count.index}"
 
-  sched_requirements = "ID = 0"
+  sched_requirements = "ID = ${local.opennebula.limits.nodes.host}"
 
   cpu    = local.opennebula.limits.nodes.cpu
   vcpu   = local.opennebula.limits.nodes.vcpu
