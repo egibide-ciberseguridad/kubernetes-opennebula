@@ -34,12 +34,14 @@ resource "opennebula_virtual_machine" "nodes" {
   }
 
   disk {
+    disk_label = "sistema"
     image_id = data.opennebula_template.template.disk[0].image_id
     target   = "vda"
     size     = local.opennebula.limits.nodes.disk1
   }
 
   disk {
+    disk_label = "datos"
     image_id = opennebula_image.empty_disk.id
     target   = "vdb"
     size     = local.opennebula.limits.nodes.disk2

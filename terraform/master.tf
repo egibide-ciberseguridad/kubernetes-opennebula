@@ -32,6 +32,7 @@ resource "opennebula_virtual_machine" "master" {
   }
 
   disk {
+    disk_label = "sistema"
     image_id = data.opennebula_template.template.disk[0].image_id
     target   = "vda"
     size     = local.opennebula.limits.master.disk
