@@ -9,6 +9,8 @@ resource "opennebula_virtual_machine" "master" {
 
   name = "kube-master"
 
+  sched_requirements = "ID = 0"
+
   cpu    = local.opennebula.limits.master.cpu
   vcpu   = local.opennebula.limits.master.vcpu
   memory = local.opennebula.limits.master.memory
