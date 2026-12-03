@@ -1,0 +1,43 @@
+---
+# Hace que apt use la caché apt-cacher-ng del haproxy cuando está disponible.
+
+- name: Copiar el script de detección del proxy apt
+  ansible.builtin.template:
+    src: apt-proxy-detect.sh.j2
+    dest: /usr/local/bin/apt-proxy-detect
+    mode: "0755"
+
+- name: Configurar apt para usar apt-cacher-ng si está disponible
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/01proxy
+    content: |
+      Acquire::http::Proxy-Auto-Detect "/usr/local/bin/apt-proxy-detect";
+    mode: "0644"
+
+- name: Buscar las fuentes apt del sistema
+  ansible.builtin.find:
+    paths: /etc/apt
+    recurse: true
+    patterns:
+      - sources.list
+      - "*.sources"
+      - "*.list"
+  register: apt_proxy_sources
+  when: apt_proxy_debian_http
+
+- name: Descargar los paquetes de Debian por http para que apt-cacher-ng pueda cachearlos
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: 'https://((?:[a-z0-9-]+\.)*debian\.org)'
+    replace: 'http://\1'
+  loop: "{{ apt_proxy_sources.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: apt_proxy_debian_sources
+  when: apt_proxy_debian_http
+
+# Las URIs nuevas no tienen índice todavía: sin esto, cache_valid_time podría saltarse la actualización
+- name: Actualizar el índice de paquetes con las nuevas fuentes
+  ansible.builtin.apt:
+    update_cache: true
+  when: apt_proxy_debian_sources is changed

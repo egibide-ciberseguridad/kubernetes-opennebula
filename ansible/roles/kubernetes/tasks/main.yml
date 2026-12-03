@@ -7,10 +7,13 @@
     suites: /
     signed_by: https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/deb/Release.key
     state: present
+  register: kubernetes_repo
 
+# Si el repositorio acaba de cambiar hay que descargar su índice sí o sí (0 = forzar)
 - name: Actualizar el índice de paquetes
   ansible.builtin.apt:
     update_cache: true
+    cache_valid_time: "{{ 0 if kubernetes_repo is changed else 3600 }}"
 
 - name: Instalar los paquetes de Kubernetes
   ansible.builtin.apt:

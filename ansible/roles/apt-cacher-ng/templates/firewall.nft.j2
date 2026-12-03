@@ -1,0 +1,15 @@
+#!/usr/sbin/nft -f
+# Solo los nodos del cluster pueden usar apt-cacher-ng (puerto 3142).
+# Tabla propia: no interfiere con las reglas de fail2ban ni con otras tablas.
+
+table inet apt_cacher_ng
+delete table inet apt_cacher_ng
+
+table inet apt_cacher_ng {
+    chain input {
+        type filter hook input priority filter; policy accept;
+        iif "lo" accept
+        tcp dport 3142 ip saddr { {{ ips | join(', ') }} } accept
+        tcp dport 3142 drop
+    }
+}

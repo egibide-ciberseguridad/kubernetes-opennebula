@@ -12,6 +12,7 @@
 - name: Actualizar el índice de paquetes
   ansible.builtin.apt:
     update_cache: true
+    cache_valid_time: 3600
 
 - name: Hacer un dist-upgrade
   ansible.builtin.apt:

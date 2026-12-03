@@ -20,10 +20,13 @@
     architectures: "{{ ansible_facts['architecture'] | regex_replace('x86_64', 'amd64') }}"
     signed_by: https://haproxy.debian.net/bernat.debian.org.gpg
     state: present
+  register: haproxy_repo
 
+# Si el repositorio acaba de cambiar hay que descargar su índice sí o sí (0 = forzar)
 - name: Actualizar el índice de paquetes
   ansible.builtin.apt:
     update_cache: true
+    cache_valid_time: "{{ 0 if haproxy_repo is changed else 3600 }}"
 
 - name: Instalar HAProxy
   ansible.builtin.apt:

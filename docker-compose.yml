@@ -11,6 +11,7 @@ services:
       - ANSIBLE_SSH_RETRIES=5
       - ANSIBLE_TIMEOUT=60
       - ANSIBLE_SSH_ARGS=-C -o ControlMaster=auto -o ControlPersist=300s -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectionAttempts=5
+      - ANSIBLE_PIPELINING=True
     env_file:
       - ./.env
     volumes:

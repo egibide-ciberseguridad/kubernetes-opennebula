@@ -1,0 +1,8 @@
+---
+# Servidor apt-cacher-ng (rol apt-cacher-ng). El nombre se resuelve con el /etc/hosts que genera Terraform.
+apt_proxy_host: kube-haproxy
+apt_proxy_port: 3142
+
+# apt-cacher-ng solo cachea descargas http. Los paquetes de Debian van firmados con GPG,
+# así que descargarlos por http no compromete su integridad (es lo que hace el instalador de Debian).
+apt_proxy_debian_http: true

@@ -1,0 +1,14 @@
+[Unit]
+Description=Restringir el acceso a apt-cacher-ng a los nodos del cluster
+Wants=network-pre.target
+Before=network-pre.target apt-cacher-ng.service
+After=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/apt-cacher-ng/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet apt_cacher_ng
+
+[Install]
+WantedBy=multi-user.target

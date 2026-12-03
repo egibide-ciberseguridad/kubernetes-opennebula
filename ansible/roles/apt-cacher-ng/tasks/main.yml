@@ -1,0 +1,34 @@
+---
+# Caché de paquetes apt compartida por los nodos del cluster (puerto 3142).
+# Los nodos la usan a través del rol apt-proxy.
+
+- name: Instalar apt-cacher-ng y nftables
+  ansible.builtin.apt:
+    name:
+      - apt-cacher-ng
+      - nftables
+    state: present
+
+- name: Copiar las reglas de firewall de apt-cacher-ng
+  ansible.builtin.template:
+    src: firewall.nft.j2
+    dest: /etc/apt-cacher-ng/firewall.nft
+    mode: "0644"
+
+- name: Crear el servicio de firewall de apt-cacher-ng
+  ansible.builtin.copy:
+    src: ./files/apt-cacher-ng-firewall.service
+    dest: /etc/systemd/system/apt-cacher-ng-firewall.service
+
+- name: Aplicar las reglas de firewall de apt-cacher-ng
+  ansible.builtin.service:
+    name: apt-cacher-ng-firewall
+    daemon_reload: true
+    state: restarted
+    enabled: true
+
+- name: Arrancar apt-cacher-ng
+  ansible.builtin.service:
+    name: apt-cacher-ng
+    state: started
+    enabled: true

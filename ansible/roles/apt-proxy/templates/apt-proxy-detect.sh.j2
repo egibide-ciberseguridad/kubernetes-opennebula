@@ -1,0 +1,10 @@
+#!/bin/bash
+# apt ejecuta este script antes de descargar por http (Acquire::http::Proxy-Auto-Detect).
+# Si apt-cacher-ng responde, se usa como proxy; si no (haproxy caído o reconstruyéndose),
+# se descarga directamente para que apt nunca se quede bloqueado por la caché.
+
+if timeout 1 bash -c 'exec 3<>/dev/tcp/{{ apt_proxy_host }}/{{ apt_proxy_port }}' 2>/dev/null; then
+    echo "http://{{ apt_proxy_host }}:{{ apt_proxy_port }}"
+else
+    echo "DIRECT"
+fi
