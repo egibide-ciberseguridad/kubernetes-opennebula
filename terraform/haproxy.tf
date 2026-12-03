@@ -9,6 +9,7 @@ resource "opennebula_virtual_machine" "haproxy" {
   name = "kube-haproxy"
 
   sched_requirements = "ID = ${local.opennebula.limits.haproxy.host}"
+  sched_ds_requirements =   "ID=0"
 
   cpu    = local.opennebula.limits.haproxy.cpu
   vcpu   = local.opennebula.limits.haproxy.vcpu
