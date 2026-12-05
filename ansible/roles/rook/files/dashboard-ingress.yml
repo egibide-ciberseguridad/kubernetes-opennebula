@@ -4,7 +4,7 @@ metadata:
   name: kubernetes-rook-ingress
   namespace: rook-ceph
   annotations:
-    haproxy.org/server-ssl: "true"
+    haproxy.org/server-ssl: "false"
 spec:
   rules:
     - host: rook.arriaga.eu
@@ -16,4 +16,4 @@ spec:
               service:
                 name: rook-ceph-mgr-dashboard
                 port:
-                  name: https-dashboard
+                  name: http-dashboard

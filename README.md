@@ -99,6 +99,7 @@ make dashboard-token
 - [Block Storage (RBD)](https://rook.io/docs/rook/v1.10/Storage-Configuration/Block-Storage-RBD/block-storage/)
 - [Shared Filesystem (CephFS)](https://rook.io/docs/rook/v1.10/Storage-Configuration/Shared-Filesystem-CephFS/filesystem-storage/)
 - [Rook OSD after node failure](https://stackoverflow.com/a/59885815)
+- [How to Diagnose PVCs Stuck in Pending State with Rook](https://oneuptime.com/blog/post/2026-03-31-rook-how-to-diagnose-pvcs-stuck-in-pending-state-with-rook/view)
 
 ### Dashboard (obsoleto, ya no se instala)
 
