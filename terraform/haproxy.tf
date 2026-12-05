@@ -22,7 +22,7 @@ resource "opennebula_virtual_machine" "haproxy" {
     SET_HOSTNAME   = "$NAME"
     SSH_PUBLIC_KEY = join("\n", [
       join("\n", split("|", replace(var.SSH_PUBLIC_KEY, "/[\"']/", ""))),
-      file("~/.ssh/id_rsa.pub")
+      file("~/.ssh/id_ed25519.pub")
     ])
   }
 
@@ -59,7 +59,7 @@ resource "terraform_data" "hosts_haproxy" {
     connection {
       host        = local.haproxy.connection_ip
       user        = "root"
-      private_key = file("~/.ssh/id_rsa")
+      private_key = file("~/.ssh/id_ed25519")
     }
 
     content     = local.hosts

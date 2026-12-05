@@ -23,7 +23,7 @@ resource "opennebula_virtual_machine" "master" {
     SET_HOSTNAME   = "$NAME"
     SSH_PUBLIC_KEY = join("\n", [
       join("\n", split("|", replace(var.SSH_PUBLIC_KEY, "/[\"']/", ""))),
-      file("~/.ssh/id_rsa.pub")
+      file("~/.ssh/id_ed25519.pub")
     ])
   }
 
@@ -49,7 +49,7 @@ resource "terraform_data" "hosts_master" {
     connection {
       host         = local.master.name
       user         = "root"
-      private_key  = file("~/.ssh/id_rsa")
+      private_key  = file("~/.ssh/id_ed25519")
       bastion_host = local.ansible.connect_to_public_ip ? local.haproxy.connection_ip : ""
     }
 
