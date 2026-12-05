@@ -1,6 +1,6 @@
 resource "cloudflare_dns_record" "domain_name" {
   zone_id = local.cloudflare.zone_id
-  name    = local.cloudflare.subdomain
+  name    = "${local.cloudflare.subdomain}.${local.cloudflare.domain}"
   content = local.haproxy.public_ip
   type    = "A"
   proxied = true
@@ -21,7 +21,7 @@ resource "cloudflare_dns_record" "cname" {
     for name, cname in local.flat_cnames : cname.name => cname
   }
   zone_id = local.cloudflare.zone_id
-  name    = each.value.cname
+  name    = "${each.value.cname}.${local.cloudflare.domain}"
   content = "${local.cloudflare.subdomain}.${local.cloudflare.domain}"
   type    = "CNAME"
   proxied = true
