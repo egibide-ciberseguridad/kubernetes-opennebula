@@ -6,27 +6,30 @@ locals {
     }
     limits = {
       master = {
-        cpu    = 2
-        vcpu   = 4
-        memory = 4 * 1024
-        disk   = 16 * 1024
-        host   = 0
+        cpu       = 2
+        vcpu      = 4
+        memory    = 4 * 1024
+        disk      = 16 * 1024
+        host      = 0
+        system_ds = 0
       }
       nodes = {
-        cpu    = 1
-        vcpu   = 2
-        memory = 3 * 1024
-        disk1  = 16 * 1024
-        disk2  = 8 * 1024
+        cpu             = 1
+        vcpu            = 2
+        memory          = 3 * 1024
+        disk1           = 16 * 1024
+        disk2           = 8 * 1024
         disk2_datastore = 1
         host            = 0
+        system_ds       = 0
       }
       haproxy = {
-        cpu    = 1
-        vcpu   = 2
-        memory = 1 * 1024
-        disk   = 8 * 1024
-        host   = 0
+        cpu       = 1
+        vcpu      = 2
+        memory    = 1 * 1024
+        disk      = 8 * 1024
+        host      = 0
+        system_ds = 0
       }
     }
     networks = {
