@@ -3,6 +3,9 @@ Description="HAProxy Kubernetes Ingress Controller"
 Documentation=https://www.haproxy.com/
 Requires=network-online.target
 After=network-online.target
+# Sin límite de arranques: reintentar indefinidamente cada RestartSec hasta que el
+# cluster responda (p. ej. al reiniciar los nodos tras apagarlos).
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -22,7 +25,10 @@ ExecStart=/usr/local/bin/haproxy-ingress-controller \
 ExecReload=/bin/kill --signal HUP $MAINPID
 KillMode=process
 KillSignal=SIGTERM
-Restart=on-failure
+# Reiniciar siempre (aunque el binario termine con código 0) y cada 5 segundos,
+# no solo cuando falla: al arrancar el host el API puede no estar listo todavía.
+Restart=always
+RestartSec=5
 LimitNOFILE=65536
 
 [Install]

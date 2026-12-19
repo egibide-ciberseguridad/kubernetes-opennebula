@@ -59,5 +59,6 @@
 - name: Arrancar el servicio HAProxy-Ingress
   ansible.builtin.service:
     name: haproxy-ingress
+    daemon_reload: true
     state: restarted
     enabled: true
