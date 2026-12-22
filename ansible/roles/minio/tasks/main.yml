@@ -37,10 +37,24 @@
     wait: true
     values_files: /tmp/minio-values.yml
 
-- name: Crear el Ingress para la consola
-  ansible.builtin.copy:
-    src: ./files/minio-ingress.yml
-    dest: /tmp/minio-ingress.yml
+- name: Autorizar las rutas del namespace minio-store
+  ansible.builtin.command: kubectl label namespace minio-store gateway.arriaga.eu/enabled=true --overwrite
 
-- name: Crear el Ingress para Headlamp
-  ansible.builtin.command: kubectl apply -f /tmp/minio-ingress.yml
+- name: Copiar el Backend TLS de la consola
+  ansible.builtin.copy:
+    src: ./files/minio-backend.yml
+    dest: /tmp/minio-backend.yml
+
+- name: Configurar TLS hacia la consola de MinIO
+  ansible.builtin.command: kubectl apply -f /tmp/minio-backend.yml
+
+- name: Copiar la HTTPRoute de la consola
+  ansible.builtin.copy:
+    src: ./files/minio-httproute.yml
+    dest: /tmp/minio-httproute.yml
+
+- name: Eliminar el Ingress anterior de MinIO
+  ansible.builtin.command: kubectl --namespace minio-store delete ingress minio-ingress --ignore-not-found
+
+- name: Crear la HTTPRoute para la consola de MinIO
+  ansible.builtin.command: kubectl apply -f /tmp/minio-httproute.yml

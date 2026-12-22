@@ -1,0 +1,115 @@
+---
+- name: Crear el namespace de HAProxy Unified Gateway
+  ansible.builtin.shell: |
+    set -o pipefail
+    kubectl create namespace {{ haproxy_unified_gateway_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+
+- name: Copiar la página de error personalizada
+  ansible.builtin.copy:
+    src: errors.yml
+    dest: /tmp/hug-errors.yml
+
+- name: Crear el ConfigMap de páginas de error
+  ansible.builtin.command: kubectl apply -f /tmp/hug-errors.yml
+
+- name: Copiar los values de HAProxy Unified Gateway
+  ansible.builtin.copy:
+    src: values.yml
+    dest: /tmp/haproxy-unified-gateway-values.yml
+
+- name: Añadir el repositorio de HAProxy Technologies
+  ansible.builtin.command: helm repo add haproxytech https://haproxytech.github.io/helm-charts --force-update
+  changed_when: false
+
+- name: Actualizar los repositorios de Helm
+  ansible.builtin.command: helm repo update
+  changed_when: false
+
+- name: Instalar HAProxy Unified Gateway y sus CRDs
+  ansible.builtin.command: >
+    helm upgrade --install haproxy-unified-gateway
+    haproxytech/haproxy-unified-gateway
+    --version {{ haproxy_unified_gateway_chart_version | quote }}
+    --namespace {{ haproxy_unified_gateway_namespace }}
+    --create-namespace
+    --values /tmp/haproxy-unified-gateway-values.yml
+
+- name: Esperar a las CRDs de Gateway API y Unified Gateway
+  ansible.builtin.command: kubectl wait --for=condition=Established crd/{{ item }} --timeout=300s
+  loop:
+    - backends.gate.v3.haproxy.org
+    - defaults.gate.v3.haproxy.org
+    - hugconfs.gate.v3.haproxy.org
+    - gateways.gateway.networking.k8s.io
+    - httproutes.gateway.networking.k8s.io
+
+- name: Copiar la configuración de Unified Gateway
+  ansible.builtin.copy:
+    src: hugconf.yml
+    dest: /tmp/hugconf.yml
+
+- name: Aplicar la configuración y los errores personalizados
+  ansible.builtin.command: kubectl apply -f /tmp/hugconf.yml
+
+- name: Copiar el Certificate wildcard
+  ansible.builtin.copy:
+    src: certificate.yml
+    dest: /tmp/hug-certificate.yml
+
+- name: Solicitar el certificado público wildcard
+  ansible.builtin.command: kubectl apply -f /tmp/hug-certificate.yml
+
+- name: Esperar al certificado wildcard de producción
+  ansible.builtin.command: >
+    kubectl --namespace {{ haproxy_unified_gateway_namespace }} wait
+    --for=condition=Ready certificate/arriaga-eu-wildcard --timeout=600s
+
+- name: Copiar el GatewayClass y el Gateway
+  ansible.builtin.copy:
+    src: gateway.yml
+    dest: /tmp/hug-gateway.yml
+
+- name: Crear el GatewayClass y el Gateway
+  ansible.builtin.command: kubectl apply -f /tmp/hug-gateway.yml
+
+- name: Esperar al controlador de Unified Gateway
+  ansible.builtin.command: >
+    kubectl --namespace {{ haproxy_unified_gateway_namespace }}
+    rollout status deployment/haproxy-unified-gateway --timeout=300s
+
+- name: Esperar a los listeners publicados en el Service
+  ansible.builtin.command: >
+    kubectl --namespace {{ haproxy_unified_gateway_namespace }}
+    get service haproxy-unified-gateway -o json
+  register: haproxy_unified_gateway_service
+  retries: 60
+  delay: 5
+  changed_when: false
+  until: >-
+    'http-80' in ((haproxy_unified_gateway_service.stdout | from_json).spec.ports | default([]) | map(attribute='name') | list)
+    and 'https-443' in ((haproxy_unified_gateway_service.stdout | from_json).spec.ports | default([]) | map(attribute='name') | list)
+
+- name: Preparar el parche de NodePorts
+  ansible.builtin.template:
+    src: service-nodeports-patch.json.j2
+    dest: /tmp/hug-service-nodeports-patch.json
+    mode: "0600"
+
+- name: Fijar los NodePorts de Unified Gateway
+  ansible.builtin.command: >
+    kubectl --namespace {{ haproxy_unified_gateway_namespace }}
+    patch service haproxy-unified-gateway --type=strategic
+    --patch-file /tmp/hug-service-nodeports-patch.json
+
+- name: Copiar la redirección HTTP a HTTPS
+  ansible.builtin.copy:
+    src: http-redirect.yml
+    dest: /tmp/hug-http-redirect.yml
+
+- name: Crear la redirección HTTP a HTTPS
+  ansible.builtin.command: kubectl apply -f /tmp/hug-http-redirect.yml
+
+- name: Esperar a que el Gateway esté programado
+  ansible.builtin.command: >
+    kubectl --namespace {{ haproxy_unified_gateway_namespace }} wait
+    --for=condition=Programmed gateway/haproxy-gateway --timeout=300s

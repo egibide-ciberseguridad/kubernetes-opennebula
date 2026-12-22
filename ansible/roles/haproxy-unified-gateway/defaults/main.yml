@@ -1,0 +1,4 @@
+---
+haproxy_unified_gateway_namespace: haproxy-unified-gateway
+haproxy_unified_gateway_http_node_port: 30080
+haproxy_unified_gateway_https_node_port: 30443

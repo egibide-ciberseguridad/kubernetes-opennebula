@@ -1,0 +1,6 @@
+---
+- name: Eliminar la IngressClass del controlador anterior
+  ansible.builtin.command: kubectl delete ingressclass haproxy --ignore-not-found
+
+- name: Eliminar el namespace del controlador anterior
+  ansible.builtin.command: kubectl delete namespace haproxy-ingress --ignore-not-found --wait=false

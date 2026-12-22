@@ -1,14 +1,10 @@
 ---
-- name: Crear el directorio .kube
-  ansible.builtin.file:
-    path: /root/.kube
-    state: directory
-
-- name: Copiar el fichero .kube/config
-  ansible.builtin.copy:
-    src: /root/.kube/config
-    dest: /root/.kube/config
-    mode: "0400"
+- name: Comprobar los nodos de destino de Unified Gateway
+  ansible.builtin.assert:
+    that:
+      - ips is defined
+      - ips | length > 0
+    fail_msg: Terraform debe proporcionar la lista ips con los nodos del cluster
 
 - name: Añadir el repositorio apt de HAProxy (formato DEB822)
   ansible.builtin.deb822_repository:
@@ -34,31 +30,44 @@
       - haproxy={{ haproxy_version }}.*
     state: latest
 
-- name: Parar el servicio HAProxy
-  ansible.builtin.service:
-    name: haproxy
-    state: stopped
-    enabled: false
+- name: Comprobar si existe el antiguo servicio Ingress
+  ansible.builtin.stat:
+    path: /lib/systemd/system/haproxy-ingress.service
+  register: haproxy_ingress_service_file
 
-- name: Usar el comando setcap para permitir a HAProxy utilizar los puertos 80 y 443
-  ansible.builtin.command: setcap cap_net_bind_service=+ep /usr/sbin/haproxy
-
-- name: Descargar el binario de HAProxy Ingress Controller desde GitHub
-  args:
-    chdir: /tmp
-  ansible.builtin.shell: |
-    wget https://github.com/haproxytech/kubernetes-ingress/releases/download/v{{ haproxy_ingress_controller_version }}/haproxy-ingress-controller_{{ haproxy_ingress_controller_version }}_Linux_x86_64.tar.gz
-    tar -xzvf haproxy-ingress-controller_{{ haproxy_ingress_controller_version }}_Linux_x86_64.tar.gz
-    cp -f ./haproxy-ingress-controller /usr/local/bin/
-
-- name: Crear el servicio HAProxy-Ingress
-  ansible.builtin.copy:
-    src: ./files/haproxy-ingress.service
-    dest: /lib/systemd/system/haproxy-ingress.service
-
-- name: Arrancar el servicio HAProxy-Ingress
+- name: Parar y deshabilitar HAProxy Kubernetes Ingress Controller
   ansible.builtin.service:
     name: haproxy-ingress
+    state: stopped
+    enabled: false
+  when: haproxy_ingress_service_file.stat.exists
+
+- name: Configurar HAProxy como proxy TCP de Unified Gateway
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    mode: "0644"
+    backup: true
+
+- name: Validar la configuración de HAProxy
+  ansible.builtin.command: haproxy -c -f /etc/haproxy/haproxy.cfg
+  changed_when: false
+
+- name: Arrancar el proxy TCP de Unified Gateway
+  ansible.builtin.service:
+    name: haproxy
     daemon_reload: true
     state: restarted
     enabled: true
+
+- name: Eliminar el servicio y el binario del antiguo controlador
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /lib/systemd/system/haproxy-ingress.service
+    - /usr/local/bin/haproxy-ingress-controller
+
+- name: Recargar las definiciones de systemd
+  ansible.builtin.systemd:
+    daemon_reload: true

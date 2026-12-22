@@ -22,3 +22,17 @@
     helm upgrade --install --create-namespace -n vault vault hashicorp/vault \
       --force-conflicts \
       -f /tmp/vault-values.yml
+
+- name: Autorizar las rutas del namespace vault
+  ansible.builtin.command: kubectl label namespace vault gateway.arriaga.eu/enabled=true --overwrite
+
+- name: Copiar el fichero vault-httproute.yml
+  ansible.builtin.copy:
+    src: ./files/vault-httproute.yml
+    dest: /tmp/vault-httproute.yml
+
+- name: Eliminar el Ingress anterior de Vault
+  ansible.builtin.command: kubectl --namespace vault delete ingress vault --ignore-not-found
+
+- name: Crear la HTTPRoute para Vault
+  ansible.builtin.command: kubectl apply -f /tmp/vault-httproute.yml

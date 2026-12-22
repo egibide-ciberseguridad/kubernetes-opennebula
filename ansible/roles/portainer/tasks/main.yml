@@ -18,10 +18,24 @@
       --set persistence.accessMode=ReadWriteMany \
       -f /tmp/portainer.yml
 
-- name: Copiar el fichero portainer-ingress.yml
-  ansible.builtin.copy:
-    src: ./files/portainer-ingress.yml
-    dest: /tmp/portainer-ingress.yml
+- name: Autorizar las rutas del namespace portainer
+  ansible.builtin.command: kubectl label namespace portainer gateway.arriaga.eu/enabled=true --overwrite
 
-- name: Crear el Ingress para Portainer en /
-  ansible.builtin.command: kubectl apply -f /tmp/portainer-ingress.yml
+- name: Copiar el Backend TLS de Portainer
+  ansible.builtin.copy:
+    src: ./files/portainer-backend.yml
+    dest: /tmp/portainer-backend.yml
+
+- name: Configurar TLS hacia Portainer
+  ansible.builtin.command: kubectl apply -f /tmp/portainer-backend.yml
+
+- name: Copiar el fichero portainer-httproute.yml
+  ansible.builtin.copy:
+    src: ./files/portainer-httproute.yml
+    dest: /tmp/portainer-httproute.yml
+
+- name: Eliminar el Ingress anterior de Portainer
+  ansible.builtin.command: kubectl --namespace portainer delete ingress portainer-ingress --ignore-not-found
+
+- name: Crear la HTTPRoute para Portainer
+  ansible.builtin.command: kubectl apply -f /tmp/portainer-httproute.yml

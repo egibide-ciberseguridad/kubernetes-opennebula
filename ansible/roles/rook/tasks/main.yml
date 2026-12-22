@@ -32,13 +32,19 @@
   ansible.builtin.shell: |
     kubectl patch storageclass rook-cephfs -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 
-- name: Copiar el fichero dashboard-ingress.yml
-  ansible.builtin.copy:
-    src: ./files/dashboard-ingress.yml
-    dest: /tmp/dashboard-ingress.yml
+- name: Autorizar las rutas del namespace rook-ceph
+  ansible.builtin.command: kubectl label namespace rook-ceph gateway.arriaga.eu/enabled=true --overwrite
 
-- name: Crear el Ingress para el Dashboard de rook
-  ansible.builtin.command: kubectl apply -f /tmp/dashboard-ingress.yml
+- name: Copiar el fichero dashboard-httproute.yml
+  ansible.builtin.copy:
+    src: ./files/dashboard-httproute.yml
+    dest: /tmp/dashboard-httproute.yml
+
+- name: Eliminar el Ingress anterior del Dashboard de Rook
+  ansible.builtin.command: kubectl --namespace rook-ceph delete ingress kubernetes-rook-ingress --ignore-not-found
+
+- name: Crear la HTTPRoute para el Dashboard de Rook
+  ansible.builtin.command: kubectl apply -f /tmp/dashboard-httproute.yml
 
 - name: Esperar a que rook arranque para continuar
   ansible.builtin.command: kubectl -n rook-ceph exec -i deploy/rook-ceph-tools -- ceph osd status

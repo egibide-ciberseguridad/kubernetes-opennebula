@@ -89,7 +89,7 @@ resource "terraform_data" "ansible_haproxy_upgrade" {
 resource "terraform_data" "ansible_haproxy" {
   depends_on = [
     terraform_data.ansible_haproxy_upgrade,
-    terraform_data.ansible_master
+    terraform_data.ansible_gateway
   ]
 
   provisioner "local-exec" {

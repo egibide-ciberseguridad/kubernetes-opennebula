@@ -7,7 +7,7 @@ OPENNEBULA_USERNAME="ciber-xx"
 OPENNEBULA_PASSWORD="900563a48c044074dc467feac110df09372301dbc10968c2c4491ad2398c93e6"
 OPENNEBULA_INSECURE="true"
 
-# Conexión a Cloudflare
+# Conexión a Cloudflare (Zone / DNS / Edit para Terraform y cert-manager DNS-01)
 CLOUDFLARE_API_TOKEN="900563a48c044074dc467feac110df09372301db"
 
 # Clave pública del usuario para inyectar en las máquinas OpenNebula

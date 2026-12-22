@@ -1,0 +1,22 @@
+controller:
+  service:
+    type: NodePort
+  hugconfCrd: haproxy-unified-gateway/hugconf
+  extraVolumes:
+    - name: error-pages
+      configMap:
+        name: hug-error-pages
+  extraVolumeMounts:
+    - name: error-pages
+      mountPath: /etc/hug/errors
+      readOnly: true
+
+hugconf:
+  create: false
+
+crdjob:
+  enabled: true
+
+gwapijob:
+  enabled: true
+  version: "1.7.0"

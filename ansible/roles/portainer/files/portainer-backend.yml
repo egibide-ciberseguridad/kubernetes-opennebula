@@ -1,0 +1,10 @@
+apiVersion: gate.v3.haproxy.org/v3
+kind: Backend
+metadata:
+  name: portainer-tls
+  namespace: portainer
+spec:
+  default_server:
+    ssl: enabled
+    # Paridad con server-ssl y el certificado autofirmado actual.
+    verify: none

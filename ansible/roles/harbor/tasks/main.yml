@@ -25,9 +25,25 @@
 - name: Instalar el registro privado Harbor
   ansible.builtin.shell: |
     helm upgrade --install kubernetes-harbor harbor/harbor \
-      --set expose.ingress.hosts.core=harbor.arriaga.eu \
+      --set expose.type=clusterIP \
+      --set expose.tls.enabled=false \
+      --set expose.clusterIP.name=kubernetes-harbor \
       --set externalURL=https://harbor.arriaga.eu \
       --set existingSecretAdminPassword=harbor-secrets \
       --set existingSecretSecretKey=harbor-secrets \
       -f /tmp/harbor-values.yml \
       --create-namespace --namespace harbor
+
+- name: Autorizar las rutas del namespace harbor
+  ansible.builtin.command: kubectl label namespace harbor gateway.arriaga.eu/enabled=true --overwrite
+
+- name: Copiar el fichero harbor-httproute.yml
+  ansible.builtin.copy:
+    src: ./files/harbor-httproute.yml
+    dest: /tmp/harbor-httproute.yml
+
+- name: Eliminar el Ingress anterior de Harbor
+  ansible.builtin.command: kubectl --namespace harbor delete ingress kubernetes-harbor-ingress --ignore-not-found
+
+- name: Crear la HTTPRoute para Harbor
+  ansible.builtin.command: kubectl apply -f /tmp/harbor-httproute.yml

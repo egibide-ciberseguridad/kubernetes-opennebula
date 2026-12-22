@@ -1,0 +1,10 @@
+apiVersion: gate.v3.haproxy.org/v3
+kind: Backend
+metadata:
+  name: minio-console-tls
+  namespace: minio-store
+spec:
+  default_server:
+    ssl: enabled
+    # Paridad con server-ssl y los certificados autofirmados actuales.
+    verify: none

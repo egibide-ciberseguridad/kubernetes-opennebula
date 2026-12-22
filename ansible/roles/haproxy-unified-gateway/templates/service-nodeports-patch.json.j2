@@ -1,0 +1,19 @@
+{
+  "spec": {
+    "type": "NodePort",
+    "ports": [
+      {
+        "name": "http-80",
+        "port": 80,
+        "protocol": "TCP",
+        "nodePort": {{ haproxy_unified_gateway_http_node_port | int }}
+      },
+      {
+        "name": "https-443",
+        "port": 443,
+        "protocol": "TCP",
+        "nodePort": {{ haproxy_unified_gateway_https_node_port | int }}
+      }
+    ]
+  }
+}

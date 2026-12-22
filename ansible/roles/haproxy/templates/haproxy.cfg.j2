@@ -1,0 +1,37 @@
+global
+    log /dev/log local0
+    log /dev/log local1 notice
+    chroot /var/lib/haproxy
+    stats socket /run/haproxy/admin.sock mode 660 level admin expose-fd listeners
+    stats timeout 30s
+    user haproxy
+    group haproxy
+    daemon
+
+defaults
+    log global
+    mode tcp
+    option tcplog
+    timeout connect 5s
+    timeout client 1h
+    timeout server 1h
+
+frontend unified_gateway_http
+    bind :80
+    default_backend unified_gateway_http_nodes
+
+backend unified_gateway_http_nodes
+    option tcp-check
+{% for ip in ips %}
+    server kube-{{ loop.index }} {{ ip }}:{{ haproxy_unified_gateway_http_node_port }} check fall 3 rise 2
+{% endfor %}
+
+frontend unified_gateway_https
+    bind :443
+    default_backend unified_gateway_https_nodes
+
+backend unified_gateway_https_nodes
+    option tcp-check
+{% for ip in ips %}
+    server kube-{{ loop.index }} {{ ip }}:{{ haproxy_unified_gateway_https_node_port }} check fall 3 rise 2
+{% endfor %}

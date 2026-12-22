@@ -27,13 +27,19 @@
     helm upgrade --install --create-namespace --namespace grafana \
       grafana prometheus-community/kube-prometheus-stack -f /tmp/grafana.yml
 
-- name: Copiar el fichero grafana-ingress.yml
-  ansible.builtin.copy:
-    src: ./files/grafana-ingress.yml
-    dest: /tmp/grafana-ingress.yml
+- name: Autorizar las rutas del namespace grafana
+  ansible.builtin.command: kubectl label namespace grafana gateway.arriaga.eu/enabled=true --overwrite
 
-- name: Crear el Ingress para Grafana
-  ansible.builtin.command: kubectl apply -f /tmp/grafana-ingress.yml
+- name: Copiar el fichero grafana-httproute.yml
+  ansible.builtin.copy:
+    src: ./files/grafana-httproute.yml
+    dest: /tmp/grafana-httproute.yml
+
+- name: Eliminar el Ingress anterior de Grafana
+  ansible.builtin.command: kubectl --namespace grafana delete ingress grafana-ingress --ignore-not-found
+
+- name: Crear la HTTPRoute para Grafana
+  ansible.builtin.command: kubectl apply -f /tmp/grafana-httproute.yml
 
 - name: Añadir el repositorio de Grafana
   ansible.builtin.shell: |

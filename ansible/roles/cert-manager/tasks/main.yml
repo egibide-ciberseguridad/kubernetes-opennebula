@@ -1,0 +1,50 @@
+---
+- name: Comprobar la configuración de cert-manager
+  ansible.builtin.assert:
+    that:
+      - cloudflare_api_token | length > 0
+      - cert_manager_acme_email | length > 0
+    fail_msg: Define CLOUDFLARE_API_TOKEN en .env y cert_manager_acme_email en versiones.yml
+
+- name: Añadir el repositorio de cert-manager
+  ansible.builtin.command: helm repo add jetstack https://charts.jetstack.io --force-update
+  changed_when: false
+
+- name: Actualizar los repositorios de Helm
+  ansible.builtin.command: helm repo update
+  changed_when: false
+
+- name: Instalar cert-manager
+  ansible.builtin.command: >
+    helm upgrade --install cert-manager jetstack/cert-manager
+    --version {{ cert_manager_chart_version | quote }}
+    --namespace cert-manager
+    --create-namespace
+    --set crds.enabled=true
+    --wait
+
+- name: Guardar el token de Cloudflare para DNS-01
+  block:
+    - name: Copiar el Secret de Cloudflare
+      ansible.builtin.template:
+        src: cloudflare-secret.yml.j2
+        dest: /tmp/cert-manager-cloudflare-secret.yml
+        mode: "0600"
+
+    - name: Aplicar el Secret de Cloudflare
+      ansible.builtin.command: kubectl apply -f /tmp/cert-manager-cloudflare-secret.yml
+  always:
+    - name: Eliminar la copia temporal del Secret
+      ansible.builtin.file:
+        path: /tmp/cert-manager-cloudflare-secret.yml
+        state: absent
+  no_log: true
+
+- name: Copiar los emisores ACME
+  ansible.builtin.template:
+    src: cluster-issuers.yml.j2
+    dest: /tmp/cert-manager-cluster-issuers.yml
+    mode: "0600"
+
+- name: Crear los emisores ACME de Let's Encrypt
+  ansible.builtin.command: kubectl apply -f /tmp/cert-manager-cluster-issuers.yml

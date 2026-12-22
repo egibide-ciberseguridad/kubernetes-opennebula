@@ -10,7 +10,7 @@
     - ansible.builtin.group_by: key=reachable
       when: ping_result is success
 
-- name: Configurar HAProxy Kubernetes Ingress Controller
+- name: Configurar el proxy TCP de HAProxy Unified Gateway
   hosts: reachable
   vars:
     ansible_python_interpreter: auto_silent

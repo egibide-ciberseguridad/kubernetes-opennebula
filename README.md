@@ -39,6 +39,47 @@ Obtener el token temporal de acceso:
 make dashboard-token
 ```
 
+## Exposición de aplicaciones
+
+HAProxy Unified Gateway se instala dentro del cluster y expone las aplicaciones mediante Gateway API (`Gateway` y `HTTPRoute`). La VM `kube-haproxy` ya no ejecuta el Ingress Controller: funciona como proxy TCP hacia los NodePorts `30080` y `30443`, por lo que la IP pública y los registros de Cloudflare no cambian.
+
+La terminación TLS se realiza en el Gateway con un certificado wildcard `*.arriaga.eu`. cert-manager lo emite y renueva mediante Let’s Encrypt usando DNS-01 de Cloudflare. Antes de desplegar:
+
+- Configura `CLOUDFLARE_API_TOKEN` en `.env` con permiso **Zone / DNS / Edit** limitado a `arriaga.eu`.
+- Define `cert_manager_acme_email` en `ansible/versiones.yml`.
+- Configura Cloudflare con el modo **Full (strict)** para validar el certificado del origen.
+
+Las aplicaciones solo pueden asociar rutas al Gateway si su namespace tiene la etiqueta `gateway.arriaga.eu/enabled=true`; los roles de las aplicaciones expuestas la configuran automáticamente.
+
+Para comprobar el estado del Gateway, las rutas, el certificado y el proxy TCP:
+
+```shell
+make gateway-status
+```
+
+Al tratarse de un proxy TCP, Unified Gateway recibe como IP de origen la de `kube-haproxy`; no se habilita PROXY protocol.
+
+MinIO y Portainer conservan sus certificados internos autofirmados. Sus recursos `Backend` activan TLS hacia el upstream con `verify: none` para mantener el comportamiento de la antigua anotación `haproxy.org/server-ssl`; esto cifra la conexión, pero no valida su CA. Para endurecerlo será necesario emitir certificados internos con una CA confiable y cambiar esos recursos a `verify: required` con SNI y `ssl_cafile`.
+
+### Rollback del controlador anterior
+
+Antes de migrar un cluster existente, exporta los Ingress y la IngressClass, y guarda fuera del cluster `/lib/systemd/system/haproxy-ingress.service` y `/usr/local/bin/haproxy-ingress-controller` de la VM:
+
+```shell
+kubectl get ingress -A -o yaml > private/ingress-backup.yml
+kubectl get ingressclass haproxy -o yaml > private/ingressclass-backup.yml
+```
+
+Para revertir el corte, restaura esos archivos en la VM y ejecuta los playbooks de la revisión Git anterior para regenerar la IngressClass y los Ingress. Usa los respaldos solo como referencia: no los apliques directamente porque contienen metadatos del servidor como `resourceVersion` y UID. El rol anterior puede regenerar el certificado autofirmado, por lo que no es necesario respaldar su clave privada. Conserva los respaldos hasta validar las siete aplicaciones y el acceso al registry de Harbor.
+
+Para ejecutar la migración y volver a aplicar los provisioners en un cluster existente:
+
+```shell
+make apply      # instala HUG y emite el certificado sin cambiar el proxy actual
+make taint-all
+make apply      # regenera las rutas y realiza el corte directo
+```
+
 ## Timeline de creación del cluster
 
 ![](docs/orden_creacion_kubernetes.png)
@@ -76,18 +117,17 @@ make dashboard-token
 - [How can I make "Press any key to continue"](https://unix.stackexchange.com/questions/293940/how-can-i-make-press-any-key-to-continue)
 - [How to source an entry point script with Docker?](https://stackoverflow.com/a/56587335)
 
-### HAProxy
+### HAProxy y certificados
 
 - [Debian/Ubuntu HAProxy packages](https://haproxy.debian.net)
+- [HAProxy Unified Gateway: instalación on-premises](https://www.haproxy.com/documentation/haproxy-unified-gateway/installation/on-premises/)
+- [HAProxy Unified Gateway: Gateways](https://www.haproxy.com/documentation/haproxy-unified-gateway/usage/gateway/)
+- [HAProxy Unified Gateway: HTTPRoutes](https://www.haproxy.com/documentation/haproxy-unified-gateway/usage/routes/httproute/)
+- [TLS en Gateway API](https://gateway-api.sigs.k8s.io/guides/user-guides/tls/)
+- [cert-manager: emisor ACME con DNS-01 de Cloudflare](https://cert-manager.io/docs/configuration/acme/dns01/cloudflare/)
 - [Install Calico with Kubernetes API datastore, 50 nodes or less](https://docs.tigera.io/calico/3.25/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
-- [Run the HAProxy Kubernetes Ingress Controller Outside of Your Kubernetes Cluster](https://www.haproxy.com/blog/run-the-haproxy-kubernetes-ingress-controller-outside-of-your-kubernetes-cluster/)
-- [Enable external mode for an on-premises Kubernetes installation](https://www.haproxy.com/documentation/kubernetes/latest/installation/community/external-mode/external-mode-on-premises/)
 - [Install calicoctl](https://docs.tigera.io/calico/3.25/operations/calicoctl/install)
-- [Route traffic to an example app](https://www.haproxy.com/documentation/kubernetes/latest/usage/ingress/)
-- [ingress-controller-external-example](https://github.com/haproxytechblog/ingress-controller-external-example/blob/master/app.yaml)
 - [The Ultimate Guide To Using Calico, Flannel, Weave and Cilium](https://platform9.com/blog/the-ultimate-guide-to-using-calico-flannel-weave-and-cilium/)
-- [HAProxy Kubernetes Ingress Controller](https://github.com/haproxytech/kubernetes-ingress)
-- [Configure a TLS certificate for all services](https://www.haproxy.com/documentation/kubernetes-ingress/ingress-tutorials/terminate-ssl/#configure-a-tls-certificate-for-all-services)
 
 ### Rook
 
@@ -123,7 +163,7 @@ make dashboard-token
 ### Harbor
 
 - [Deploying Harbor with High Availability via Helm](https://goharbor.io/docs/2.14.0/install-config/harbor-ha-helm/)
-- [How to deploy harbor on kubernetes with a NGINX Ingress Controller](https://github.com/goharbor/harbor/issues/13883)
+- [Harbor Helm Chart: exposición mediante ClusterIP y proxy externo](https://github.com/goharbor/harbor-helm)
 
 ### Extras
 

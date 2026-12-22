@@ -1,6 +1,6 @@
 resource "terraform_data" "ansible_rook" {
   depends_on = [
-    terraform_data.ansible_nodes_kubernetes
+    terraform_data.ansible_gateway
   ]
 
   provisioner "local-exec" {

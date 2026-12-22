@@ -1,0 +1,22 @@
+apiVersion: gate.v3.haproxy.org/v3
+kind: HugConf
+metadata:
+  name: hugconf
+  namespace: haproxy-unified-gateway
+spec:
+  logging:
+    defaultLevel: Info
+  defaultsRef:
+    name: global-errors
+---
+apiVersion: gate.v3.haproxy.org/v3
+kind: Defaults
+metadata:
+  name: global-errors
+  namespace: haproxy-unified-gateway
+spec:
+  name: haproxytech
+  merge_strategy: append
+  error_files:
+    - code: 503
+      file: /etc/hug/errors/503.http

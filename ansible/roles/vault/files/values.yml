@@ -66,8 +66,6 @@ server:
       pod:
         fsGroup: 100
 
-  # Equivalente al Ingress del antiguo manifest.
+  # La exposición externa se gestiona con una HTTPRoute independiente.
   ingress:
-    enabled: true
-    hosts:
-      - host: vault.arriaga.eu
+    enabled: false

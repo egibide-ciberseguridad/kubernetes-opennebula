@@ -16,10 +16,16 @@
 - name: Crear la cuenta de servicio para Headlamp
   ansible.builtin.command: kubectl apply -f /tmp/headlamp-service-account.yml
 
-- name: Copiar el fichero headlamp-ingress.yml
-  ansible.builtin.copy:
-    src: ./files/headlamp-ingress.yml
-    dest: /tmp/headlamp-ingress.yml
+- name: Autorizar las rutas del namespace headlamp
+  ansible.builtin.command: kubectl label namespace headlamp gateway.arriaga.eu/enabled=true --overwrite
 
-- name: Crear el Ingress para Headlamp
-  ansible.builtin.command: kubectl apply -f /tmp/headlamp-ingress.yml
+- name: Copiar el fichero headlamp-httproute.yml
+  ansible.builtin.copy:
+    src: ./files/headlamp-httproute.yml
+    dest: /tmp/headlamp-httproute.yml
+
+- name: Eliminar el Ingress anterior de Headlamp
+  ansible.builtin.command: kubectl --namespace headlamp delete ingress headlamp-ingress --ignore-not-found
+
+- name: Crear la HTTPRoute para Headlamp
+  ansible.builtin.command: kubectl apply -f /tmp/headlamp-httproute.yml

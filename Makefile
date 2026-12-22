@@ -28,7 +28,7 @@ help: _header
 	@echo -----------------------------------------------------
 	@echo restart-haproxy / restart-portainer
 	@echo -----------------------------------------------------
-	@echo kubenode-status / calico-bird-status / rook-status
+	@echo kubenode-status / gateway-status / calico-bird-status / rook-status
 	@echo -----------------------------------------------------
 	@echo rm-node remove=[node_name] / rm-rook osd=[999]
 	@echo -----------------------------------------------------
@@ -102,11 +102,13 @@ taint-all:
 	@docker compose run -q --rm terraform-ansible taint_nodes.sh
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_haproxy_upgrade
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_master
+	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_gateway
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_haproxy
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_headlamp
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_vault
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_portainer
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_rook
+	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_minio
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_harbor
 	@docker compose run -q --rm terraform-ansible terraform -chdir=/terraform taint terraform_data.ansible_extras
 
@@ -129,6 +131,12 @@ grafana-password:
 
 kubenode-status:
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl get nodes'
+
+gateway-status:
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl get gatewayclass,gateway -A'
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl get httproute -A'
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl -n haproxy-unified-gateway get certificate arriaga-eu-wildcard'
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-haproxy' 'systemctl status haproxy --no-pager'
 
 calico-bird-status:
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'calicoctl node status'
@@ -173,8 +181,10 @@ versions:
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'calicoctl version'
 	@echo '--- HAProxy ---'
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-haproxy' 'haproxy -v'
-	@echo '--- HAProxy Ingress Controller ---'
-	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-haproxy' 'haproxy-ingress-controller --version'
+	@echo '--- HAProxy Unified Gateway ---'
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'helm list -n haproxy-unified-gateway'
+	@echo '--- cert-manager ---'
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'helm list -n cert-manager'
 	@echo '--- Rook ---'
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl describe pod -n rook-ceph -l app=rook-ceph-operator | grep Image:'
 	@echo '--- Portainer ---'
@@ -192,7 +202,7 @@ portainer-token:
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl -n portainer logs deployment/portainer | grep setup_token | cut -f 2 -d "="'
 
 restart-haproxy:
-	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-haproxy' 'systemctl restart haproxy-ingress.service'
+	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-haproxy' 'systemctl restart haproxy.service'
 
 restart-portainer:
 	@docker compose run -q --rm terraform-ansible run_on.sh 'kube-master' 'kubectl rollout restart deployment/portainer -n portainer'

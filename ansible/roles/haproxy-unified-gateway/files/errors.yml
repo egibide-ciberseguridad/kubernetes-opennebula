@@ -1,10 +1,10 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: errors
-  namespace: haproxy-ingress
+  name: hug-error-pages
+  namespace: haproxy-unified-gateway
 data:
-  503: |-
+  503.http: |-
     HTTP/1.0 503 Service Unavailable
     Cache-Control: no-cache
     Connection: close

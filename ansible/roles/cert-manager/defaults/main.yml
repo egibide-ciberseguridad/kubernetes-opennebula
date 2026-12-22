@@ -1,0 +1,3 @@
+---
+cert_manager_letsencrypt_staging_server: https://acme-staging-v02.api.letsencrypt.org/directory
+cert_manager_letsencrypt_production_server: https://acme-v02.api.letsencrypt.org/directory
